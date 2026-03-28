@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Story Voice Engine</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-900 text-white p-6">
+
+<h1 class="text-4xl mb-4">AI Story Voice Engine</h1>
+
+<textarea id="story" class="w-full p-4 text-black rounded" rows="10"
+placeholder="Example:
+Narrator: Ek gaon mein kahani shuru hoti hai
+Hero: Main bahut khush hoon aaj
+Villain: Mujhe gussa aa raha hai
+Girl: Mujhe dar lag raha hai
+King: Tum sab shaant ho jao
+"></textarea>
+
+<br><br>
+
+<label>Language</label>
+<select id="language" class="p-3 text-black rounded">
+<option value="">Auto</option>
+<option value="hi">Hindi</option>
+<option value="en">English</option>
+<option value="ta">Tamil</option>
+<option value="te">Telugu</option>
+<option value="es">Spanish</option>
+</select>
+
+<br><br>
+
+<button onclick="startStory()" class="bg-green-500 px-6 py-3 rounded">
+Generate Voices
+</button>
+
+<script>
+
+const synth = speechSynthesis;
+let voices = [];
+let filteredVoices = [];
+let characterVoiceMap = {};
+
+function loadVoices() {
+
+voices = synth.getVoices();
+
+if (!voices.length) {
+setTimeout(loadVoices, 300);
+return;
+}
+
+filteredVoices = voices;
+
+}
+
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function getEmotion(text) {
+
+text = text.toLowerCase();
+
+if (text.includes("khush") || text.includes("happy")) return "happy";
+if (text.includes("gussa") || text.includes("angry")) return "angry";
+if (text.includes("dukhi") || text.includes("sad")) return "sad";
+if (text.includes("dar") || text.includes("ghost")) return "scary";
+
+return "normal";
+}
+
+function applyEmotion(utterance, emotion) {
+
+if (emotion === "happy") {
+utterance.pitch = 1.5;
+utterance.rate = 1.1;
+}
+
+else if (emotion === "angry") {
+utterance.pitch = 0.8;
+utterance.rate = 1.2;
+}
+
+else if (emotion === "sad") {
+utterance.pitch = 0.7;
+utterance.rate = 0.8;
+}
+
+else if (emotion === "scary") {
+utterance.pitch = 0.6;
+utterance.rate = 0.9;
+}
+
+}
+
+function getCharacterVoice(character) {
+
+if (!characterVoiceMap[character]) {
+const randomVoice = filteredVoices[Math.floor(Math.random() * filteredVoices.length)];
+characterVoiceMap[character] = randomVoice;
+}
+
+return characterVoiceMap[character];
+}
+
+function startStory() {
+
+synth.cancel();
+characterVoiceMap = {};
+
+const lines = document.getElementById("story").value.split("\n");
+const lang = document.getElementById("language").value;
+
+if (lang) {
+filteredVoices = voices.filter(v => v.lang.toLowerCase().includes(lang));
+} else {
+filteredVoices = voices;
+}
+
+lines.forEach(line => {
+
+const parts = line.split(":");
+const character = parts[0]?.trim();
+const speech = parts[1]?.trim() || line;
+
+const emotion = getEmotion(speech);
+
+const utterance = new SpeechSynthesisUtterance(speech);
+utterance.voice = getCharacterVoice(character);
+
+applyEmotion(utterance, emotion);
+
+synth.speak(utterance);
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
